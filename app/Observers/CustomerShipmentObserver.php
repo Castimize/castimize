@@ -150,7 +150,9 @@ class CustomerShipmentObserver
 
         foreach ($response['shipment']['rates'] ?? [] as $rate) {
             if ($rateId !== null && ($rate['object_id'] ?? null) === $rateId) {
-                return $rate;
+                return is_object($rate) && method_exists($rate, '__toArray')
+                    ? $rate->__toArray(true)
+                    : (array) $rate;
             }
         }
 

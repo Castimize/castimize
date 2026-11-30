@@ -131,4 +131,21 @@ class CustomerShipmentObserverTest extends TestCase
         $this->assertNull($shipment->shipping_costs);
         $this->assertNull($shipment->shipping_costs_currency_code);
     }
+
+    #[Test]
+    public function it_stores_the_costs_when_shippo_returns_objects_instead_of_arrays(): void
+    {
+        $response = $this->shippoResponse();
+        $response['shipment'] = \Shippo_Util::convertToShippoObject($response['shipment'], null);
+        $response['transaction'] = \Shippo_Util::convertToShippoObject($response['transaction'], null);
+        $orderQueue = $this->createOrderQueue();
+        $shippingService = Mockery::mock(ShippingService::class);
+        $shippingService->shouldReceive('createShippoCustomerShipment')->once()->andReturn($response);
+        $this->app->instance(ShippingService::class, $shippingService);
+
+        $shipment = $this->createShipment($orderQueue)->fresh();
+
+        $this->assertSame(45.37, $shipment->shipping_costs);
+        $this->assertSame('USD', $shipment->shipping_costs_currency_code);
+    }
 }
