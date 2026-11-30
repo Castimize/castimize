@@ -291,7 +291,13 @@ class ShippoService
             $description = $material->hs_code_description;
             $tariffNUmber = $material->hs_code;
         }
-        $netWeight = ($upload->model_volume_cc * $material->density + $this->customsItemSettings->bag) * $upload->quantity;
+        if ($upload->isChain()) {
+            $description = $upload->chainType?->hs_code_description ?? $description;
+            $tariffNUmber = $upload->chainType?->hs_code ?? $tariffNUmber;
+            $netWeight = ($upload->chainSize?->weight_grams ?? 0) * $upload->quantity;
+        } else {
+            $netWeight = ($upload->model_volume_cc * $material->density + $this->customsItemSettings->bag) * $upload->quantity;
+        }
         $customsItemData = [
             'description' => $description,
             'quantity' => $upload->quantity,

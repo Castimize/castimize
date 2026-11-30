@@ -155,4 +155,9 @@ class Material extends Model
     {
         return $this->hasMany(Price::class);
     }
+
+    public function chainPrices(): HasMany
+    {
+        return $this->hasMany(ChainPrice::class);
+    }
 }

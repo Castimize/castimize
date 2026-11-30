@@ -8,6 +8,7 @@ use App\Http\Resources\CalculatedPriceResource;
 use App\Http\Resources\CalculatedShippingFeeResource;
 use App\Models\Customer;
 use App\Services\Admin\CalculatePricesService;
+use App\Services\Admin\ChainsService;
 use App\Services\Admin\LogRequestService;
 use App\Services\Admin\ModelsService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class PricesApiController extends ApiController
     public function __construct(
         private ModelsService $modelsService,
         private CalculatePricesService $calculatePricesService,
+        private ChainsService $chainsService,
     ) {}
 
     public function calculatePrice(Request $request): JsonResponse|CalculatedPriceResource
@@ -76,5 +78,17 @@ class PricesApiController extends ApiController
         }
 
         return new CalculatedShippingFeeResource($shippingFee);
+    }
+
+    /**
+     * Materials that are sold with chains, with their types, sizes and prices.
+     */
+    public function chains(): JsonResponse
+    {
+        abort_if(Gate::denies('viewPricing'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        return response()->json([
+            'data' => $this->chainsService->getOptions(),
+        ]);
     }
 }

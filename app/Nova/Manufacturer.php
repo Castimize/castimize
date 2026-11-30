@@ -128,6 +128,8 @@ class Manufacturer extends Resource
 
             HasMany::make(__('Costs'), 'costs', ManufacturerCost::class),
 
+            HasMany::make(__('Chain costs'), 'chainCosts', ManufacturerChainCost::class),
+
             new Panel(__('History'), $this->commonMetaData(false, false, false, false)),
         ];
     }

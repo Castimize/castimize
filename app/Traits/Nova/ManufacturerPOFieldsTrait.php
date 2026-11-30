@@ -35,6 +35,13 @@ trait ManufacturerPOFieldsTrait
                 ->hideOnExport()
                 ->sortable(),
 
+            Text::make(__('Size - Type'), function () {
+                return $this->upload->isChain()
+                    ? sprintf('%s - %s', $this->upload->chainSize?->name, $this->upload->chainType?->name)
+                    : '';
+            })
+                ->hideOnExport(),
+
             Number::make(__('# Models'), function () {
                 return $this->upload->quantity;
             })

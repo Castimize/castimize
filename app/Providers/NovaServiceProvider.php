@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Nova\ChainPrice;
+use App\Nova\ChainSize;
+use App\Nova\ChainType;
 use App\Nova\City;
 use App\Nova\Complaint;
 use App\Nova\ComplaintReason;
@@ -17,6 +20,7 @@ use App\Nova\Language;
 use App\Nova\LogisticsZone;
 use App\Nova\LogRequest;
 use App\Nova\Manufacturer;
+use App\Nova\ManufacturerChainCost;
 use App\Nova\ManufacturerShipment;
 use App\Nova\Material;
 use App\Nova\MaterialGroup;
@@ -126,6 +130,10 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                 MenuSection::make(__('Materials'), [
                     MenuItem::resource(Material::class),
                     MenuItem::resource(Price::class),
+                    MenuItem::resource(ChainType::class),
+                    MenuItem::resource(ChainSize::class),
+                    MenuItem::resource(ChainPrice::class),
+                    MenuItem::resource(ManufacturerChainCost::class),
                     MenuItem::resource(Model::class),
                     //                    MenuItem::resource(PreferredManufacturer::class),
                 ])->icon('collection')

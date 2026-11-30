@@ -88,6 +88,16 @@ class Upload extends Resource
             BelongsTo::make(__('Material'), 'material')
                 ->sortable(),
 
+            Text::make(__('Product type'), 'product_type')
+                ->exceptOnForms(),
+
+            Text::make(__('Chain'), function () {
+                return $this->isChain()
+                    ? sprintf('%s - %s', $this->chainSize?->name, $this->chainType?->name)
+                    : '';
+            })
+                ->exceptOnForms(),
+
             Number::make(__('Quantity'), 'quantity'),
 
             \Laravel\Nova\Fields\Currency::make(__('Price'), 'total')

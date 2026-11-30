@@ -2,12 +2,14 @@
 
 namespace App\Services\Admin;
 
+use App\Models\Manufacturer;
 use App\Models\Order;
 use App\Models\OrderQueue;
 use App\Models\OrderQueueStatus;
 use App\Models\OrderStatus;
 use App\Models\Upload;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class OrderQueuesService
 {
@@ -21,7 +23,12 @@ class OrderQueuesService
         $orderQueues = [];
         foreach ($manufacturers as $manufacturer) {
             $orderQueue = $upload->orderQueues()->where('manufacturer_id', $manufacturer->id)->first();
-            if ($orderQueue === null) {
+            if ($orderQueue === null && $upload->isChain()) {
+                $chainOrderQueue = $this->storeChainOrderQueue($upload, $manufacturer);
+                if ($chainOrderQueue !== null) {
+                    $orderQueues[] = $chainOrderQueue;
+                }
+            } elseif ($orderQueue === null) {
                 $manufacturerCost = $manufacturer->costs->where('active', true)->where('material_id', $upload->material_id)->first();
                 $shippingFee = $upload->order->country->logisticsZone->shippingFee;
                 if ($manufacturerCost) {
@@ -46,8 +53,36 @@ class OrderQueuesService
         return $orderQueues;
     }
 
+    private function storeChainOrderQueue(Upload $upload, Manufacturer $manufacturer): ?OrderQueue
+    {
+        $chainCost = app(ChainsService::class)->findManufacturerCost($manufacturer->id, $upload);
+        if ($chainCost === null) {
+            Log::error('Chain order queue not created: no manufacturer chain costs found', [
+                'upload_id' => $upload->id,
+                'manufacturer_id' => $manufacturer->id,
+            ]);
+
+            return null;
+        }
+
+        return $upload->orderQueues()->create([
+            'order_id' => $upload->order_id,
+            'shipping_fee_id' => $upload->order->country?->logisticsZone?->shippingFee?->id,
+            'manufacturer_id' => $manufacturer->id,
+            'manufacturer_chain_cost_id' => $chainCost->id,
+            'manufacturer_costs' => $chainCost->costs * $upload->quantity,
+            'currency_code' => $chainCost->currency_code,
+            'due_date' => $upload->order->due_date,
+            'final_arrival_date' => Carbon::parse($upload->order->created_at)->addBusinessDays($upload->customer_lead_time),
+        ]);
+    }
+
     public function recalculateManufacturerCosts(Upload $upload): void
     {
+        if ($upload->isChain()) {
+            return;
+        }
+
         foreach ($upload->orderQueues as $orderQueue) {
             if ($upload->manufacturer_discount !== null) {
                 $manufacturerMaterialCost = $orderQueue->manufacturer->costs->where('active', true)->where('material_id', $upload->material_id)->first();

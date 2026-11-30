@@ -10,6 +10,7 @@ use App\Models\Country;
 use App\Models\Material;
 use App\Models\Shop;
 use App\Services\Admin\CalculatePricesService;
+use App\Services\Admin\ChainsService;
 use App\Services\Admin\CurrencyService;
 use Etsy\Resources\Receipt;
 use Spatie\LaravelData\Data;
@@ -37,6 +38,8 @@ class UploadDTO extends Data
         public ?MonetaryAmount $totalTax,
         public ?array $metaData,
         public int $customerLeadTime,
+        public ?string $chainTypeKey = null,
+        public ?int $chainSizeId = null,
     ) {}
 
     public static function fromWpRequest($lineItem, string $countryIso): self
@@ -52,8 +55,16 @@ class UploadDTO extends Data
         $modelZLength = 0.01;
         $surfaceArea = null;
         $customerLeadTime = null;
+        $chainTypeKey = null;
+        $chainSizeId = null;
 
         foreach ($lineItem->meta_data as $metaData) {
+            if ($metaData->key === ChainsService::META_KEY_TYPE) {
+                $chainTypeKey = $metaData->value ?: null;
+            }
+            if ($metaData->key === ChainsService::META_KEY_SIZE) {
+                $chainSizeId = $metaData->value ? (int) $metaData->value : null;
+            }
             if ($metaData->key === 'pa_p3d_filename') {
                 $name = $metaData->value;
             }
@@ -97,6 +108,8 @@ class UploadDTO extends Data
             totalTax: MonetaryAmount::fromString($lineItem->total_tax ?? '0'),
             metaData: $lineItem->meta_data ?? [],
             customerLeadTime: $customerLeadTime ?? 0,
+            chainTypeKey: $chainTypeKey,
+            chainSizeId: $chainSizeId,
         );
     }
 

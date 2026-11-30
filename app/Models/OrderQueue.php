@@ -57,6 +57,7 @@ class OrderQueue extends Model
         'shipping_fee_id',
         'manufacturer_shipment_id',
         'manufacturer_cost_id',
+        'manufacturer_chain_cost_id',
         'customer_shipment_id',
         'due_date',
         'final_arrival_date',
@@ -337,7 +338,9 @@ class OrderQueue extends Model
 
         $customsItemSettings = app(CustomsItemSettings::class);
         $density = $this->upload->material?->density ?? 0;
-        $netWeight = ($this->upload->model_volume_cc * $density + $customsItemSettings->bag) * $this->upload->quantity;
+        $netWeight = $this->upload->isChain()
+            ? ($this->upload->chainSize?->weight_grams ?? 0) * $this->upload->quantity
+            : ($this->upload->model_volume_cc * $density + $customsItemSettings->bag) * $this->upload->quantity;
         $costs = $isCustomerShipment ? (float) $this->upload->total : (float) $this->manufacturer_costs;
         $currencyCode = $isCustomerShipment ? $this->upload->currency_code : $this->currency_code;
         $data = [

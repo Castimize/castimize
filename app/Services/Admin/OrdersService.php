@@ -29,6 +29,8 @@ class OrdersService
 
     private OrderQueuesService $orderQueuesService;
 
+    private ChainsService $chainsService;
+
     private WoocommerceApiService $woocommerceApiService;
 
     public function __construct()
@@ -36,6 +38,7 @@ class OrdersService
         $this->customersService = new CustomersService;
         $this->uploadsService = app(UploadsService::class);
         $this->orderQueuesService = new OrderQueuesService;
+        $this->chainsService = new ChainsService;
         $this->woocommerceApiService = new WoocommerceApiService;
     }
 
@@ -496,7 +499,7 @@ class OrdersService
             $modelYLength = $model->model_y_length ?? null;
             $modelZLength = $model->model_z_length ?? null;
 
-            $order->uploads()->create([
+            $upload = $order->uploads()->create([
                 'wp_id' => $uploadDto->wpId,
                 'material_id' => $uploadDto->materialId,
                 'customer_id' => $customer->id,
@@ -522,6 +525,8 @@ class OrdersService
                 'created_by' => $systemUser->id,
                 'updated_by' => $systemUser->id,
             ]);
+
+            $this->chainsService->createChainUpload($upload, $uploadDto->chainTypeKey, $uploadDto->chainSizeId);
         }
 
         return $biggestCustomerLeadTime;
@@ -569,7 +574,15 @@ class OrdersService
             $modelZLength = 0.01;
             $surfaceArea = null;
             $customerLeadTime = null;
+            $chainTypeKey = null;
+            $chainSizeId = null;
             foreach ($lineItem->meta_data as $metaData) {
+                if ($metaData->key === ChainsService::META_KEY_TYPE) {
+                    $chainTypeKey = $metaData->value ?: null;
+                }
+                if ($metaData->key === ChainsService::META_KEY_SIZE) {
+                    $chainSizeId = $metaData->value ? (int) $metaData->value : null;
+                }
                 if ($metaData->key === 'pa_p3d_filename') {
                     $name = $metaData->value;
                 }
@@ -644,7 +657,7 @@ class OrdersService
             $modelYLength = $model->model_y_length ?? null;
             $modelZLength = $model->model_z_length ?? null;
 
-            $order->uploads()->create([
+            $upload = $order->uploads()->create([
                 'wp_id' => $lineItem->id ?? null,
                 'material_id' => $material->id,
                 'customer_id' => $customer->id,
@@ -670,6 +683,8 @@ class OrdersService
                 'created_by' => $systemUser->id,
                 'updated_by' => $systemUser->id,
             ]);
+
+            $this->chainsService->createChainUpload($upload, $chainTypeKey, $chainSizeId);
         }
 
         return $biggestCustomerLeadTime;

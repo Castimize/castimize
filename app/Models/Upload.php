@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Admin\UploadProductTypesEnum;
 use App\Observers\UploadObserver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -45,6 +46,10 @@ class Upload extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'product_type',
+        'parent_upload_id',
+        'chain_type_id',
+        'chain_size_id',
         'wp_id',
         'order_id',
         'material_id',
@@ -232,6 +237,31 @@ class Upload extends Model
                 ? $this->status_created_at
                 : null,
         );
+    }
+
+    public function isChain(): bool
+    {
+        return $this->product_type === UploadProductTypesEnum::Chain->value;
+    }
+
+    public function parentUpload(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_upload_id');
+    }
+
+    public function chainUploads(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_upload_id');
+    }
+
+    public function chainType(): BelongsTo
+    {
+        return $this->belongsTo(ChainType::class);
+    }
+
+    public function chainSize(): BelongsTo
+    {
+        return $this->belongsTo(ChainSize::class);
     }
 
     public function order(): BelongsTo

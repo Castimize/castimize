@@ -131,4 +131,73 @@ class PricesApiController
      * )
      */
     public function calculateShipping() {}
+
+    /**
+     * @OA\Get(
+     *      path="/prices/chains",
+     *      operationId="getChains",
+     *      tags={"Prices"},
+     *      summary="Get chain options and prices",
+     *      description="Returns the materials that are sold with chains, with the active chain types and sizes per material and the price of each type and size combination. A material that is not in the list has no chains. When ordering, send the chosen type key and size id as meta data on the line item of the model: `pa_chain_type` (the type `key`) and `pa_chain_size` (the size `id`). The chain price is in the currency_code of the price.",
+     *      security={{"sanctum":{}}},
+     *
+     *      @OA\Response(
+     *          response=200,
+     *          description="Successful operation",
+     *
+     *          @OA\JsonContent(
+     *
+     *              @OA\Property(
+     *                  property="data",
+     *                  type="array",
+     *
+     *                  @OA\Items(
+     *                      type="object",
+     *
+     *                      @OA\Property(property="material_wp_id", type="integer", example=5),
+     *                      @OA\Property(property="material_name", type="string", example="14k Yellow Gold Plated Brass"),
+     *                      @OA\Property(
+     *                          property="types",
+     *                          type="array",
+     *
+     *                          @OA\Items(
+     *                              type="object",
+     *
+     *                              @OA\Property(property="key", type="string", example="18k_yellow_gold", description="Send as pa_chain_type"),
+     *                              @OA\Property(property="name", type="string", example="18K Yellow Gold"),
+     *                              @OA\Property(property="description", type="string", nullable=true),
+     *                              @OA\Property(property="image", type="string", nullable=true, example="https://cdn.example.com/chains/gold.jpg"),
+     *                              @OA\Property(
+     *                                  property="sizes",
+     *                                  type="array",
+     *
+     *                                  @OA\Items(
+     *                                      type="object",
+     *
+     *                                      @OA\Property(property="id", type="integer", example=3, description="Send as pa_chain_size"),
+     *                                      @OA\Property(property="name", type="string", example="45 cm"),
+     *                                      @OA\Property(property="length", type="number", format="float", example=45),
+     *                                      @OA\Property(property="unit", type="string", example="cm", enum={"cm", "in"}),
+     *                                      @OA\Property(property="price", type="number", format="float", example=17.5),
+     *                                      @OA\Property(property="currency_code", type="string", example="USD")
+     *                                  )
+     *                              )
+     *                          )
+     *                      )
+     *                  )
+     *              )
+     *          )
+     *      ),
+     *
+     *      @OA\Response(
+     *          response=401,
+     *          description="Unauthenticated"
+     *      ),
+     *      @OA\Response(
+     *          response=403,
+     *          description="Forbidden"
+     *      )
+     * )
+     */
+    public function chains() {}
 }

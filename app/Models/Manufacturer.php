@@ -125,6 +125,11 @@ class Manufacturer extends Model
         return $this->hasMany(ManufacturerCost::class);
     }
 
+    public function chainCosts(): HasMany
+    {
+        return $this->hasMany(ManufacturerChainCost::class);
+    }
+
     public function shipments(): HasMany
     {
         return $this->hasMany(ManufacturerShipment::class);

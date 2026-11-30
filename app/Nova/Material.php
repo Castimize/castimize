@@ -211,6 +211,8 @@ class Material extends Resource
 
             HasMany::make(__('Prices'), 'prices'),
 
+            HasMany::make(__('Chain prices'), 'chainPrices', ChainPrice::class),
+
             new Panel(__('History'), $this->commonMetaData(true, true, false, false)),
         ];
     }

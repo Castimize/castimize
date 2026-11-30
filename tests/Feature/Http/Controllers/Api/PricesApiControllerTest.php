@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Models\ChainPrice;
+use App\Models\Material;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -81,5 +84,41 @@ class PricesApiControllerTest extends TestCase
         ]);
 
         $response->assertUnauthorized();
+    }
+
+    // ========================================
+    // chains() tests
+    // ========================================
+
+    #[Test]
+    public function it_returns_the_chain_options(): void
+    {
+        $material = Model::withoutEvents(fn () => Material::factory()->create(['wp_id' => 900003]));
+        $chainPrice = ChainPrice::factory()->create(['material_id' => $material->id, 'price' => 17.5]);
+        Sanctum::actingAs($this->apiUser);
+
+        $response = $this->getJson(route('api.api.prices.chains'));
+
+        $response->assertOk();
+        $response->assertJsonFragment([
+            'material_wp_id' => 900003,
+            'key' => $chainPrice->chainType->wp_key,
+            'price' => 17.5,
+            'currency_code' => 'USD',
+        ]);
+    }
+
+    #[Test]
+    public function it_returns_403_for_chain_options_when_user_lacks_permission(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson(route('api.api.prices.chains'))->assertForbidden();
+    }
+
+    #[Test]
+    public function it_returns_401_for_chain_options_when_not_authenticated(): void
+    {
+        $this->getJson(route('api.api.prices.chains'))->assertUnauthorized();
     }
 }

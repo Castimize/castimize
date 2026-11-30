@@ -49,6 +49,7 @@ Route::group([
             // Prices
             Route::post('prices/calculate', 'PricesApiController@calculatePrice')->name('api.prices.calculate');
             Route::post('prices/calculate/shipping', 'PricesApiController@calculateShipping')->name('api.prices.calculate.shipping');
+            Route::get('prices/chains', 'PricesApiController@chains')->name('api.prices.chains');
 
             // Materials
             Route::get('materials', 'MaterialsApiController@index')->name('api.materials.index');
