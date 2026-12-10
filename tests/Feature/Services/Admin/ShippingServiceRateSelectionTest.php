@@ -9,6 +9,7 @@ use App\Models\LogisticsZone;
 use App\Services\Admin\ShippingService;
 use App\Services\Shippo\ShippoService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionMethod;
@@ -128,5 +129,30 @@ class ShippingServiceRateSelectionTest extends TestCase
         $this->createCountryInZone(['shipping_servicelevel_token' => 'ups_saver']);
 
         $this->assertNull($this->selectRate(['rates' => []], 'fedex'));
+    }
+
+    #[Test]
+    public function it_logs_a_warning_when_the_configured_service_level_is_not_offered(): void
+    {
+        $this->createCountryInZone(['shipping_servicelevel_token' => 'ups_saver']);
+        $shipment = ['rates' => [
+            ['object_id' => 'ups-expedited', 'amount' => '23.46', 'servicelevel' => ['token' => 'ups_expedited']],
+        ]];
+
+        Log::shouldReceive('warning')->once()->withArgs(fn (string $message, array $context): bool => $context['configured_service_level_token'] === 'ups_saver'
+            && $context['available_service_level_tokens'] === ['ups_expedited']
+            && $context['selected_service_level_token'] === 'ups_expedited');
+
+        $this->assertSame('ups-expedited', $this->selectRate($shipment, 'ups')['object_id']);
+    }
+
+    #[Test]
+    public function it_does_not_log_when_no_service_level_is_configured(): void
+    {
+        $this->createCountryInZone(['shipping_servicelevel_token' => 'ups_saver']);
+
+        Log::shouldReceive('warning')->never();
+
+        $this->selectRate($this->fedexShipment(), 'fedex');
     }
 }
