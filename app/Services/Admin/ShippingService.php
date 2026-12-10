@@ -510,6 +510,18 @@ class ShippingService
 
         usort($rates, fn ($a, $b) => (float) $a['amount'] <=> (float) $b['amount']);
 
+        if ($serviceLevelToken) {
+            Log::warning('Configured shipping service level not offered by Shippo, using the cheapest rate', [
+                'country' => $shippingCountry,
+                'carrier' => $carrier,
+                'logistics_zone_id' => $zone?->id,
+                'configured_service_level_token' => $serviceLevelToken,
+                'available_service_level_tokens' => array_map(fn ($rate) => $rate['servicelevel']['token'], $rates),
+                'selected_service_level_token' => $rates[0]['servicelevel']['token'],
+                'selected_amount' => $rates[0]['amount'],
+            ]);
+        }
+
         return $rates[0];
     }
 
