@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsWithoutOverlappingInExact;
 use App\Models\Customer;
 use App\Services\Admin\LogRequestService;
 use App\Services\Exact\ExactOnlineService;
@@ -13,6 +14,7 @@ use Throwable;
 class SyncCustomerToExact implements ShouldQueue
 {
     use Queueable;
+    use RunsWithoutOverlappingInExact;
 
     public $tries = 5;
 
