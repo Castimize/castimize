@@ -30,4 +30,6 @@ return [
      * Webhook secret
      */
     'webhook_secret' => env('EXACT_WEBHOOK_SECRET'),
+
+    'alert_email' => env('EXACT_ALERT_EMAIL'),
 ];

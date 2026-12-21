@@ -2,9 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsWithoutOverlappingInExact;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Services\Admin\LogRequestService;
+use App\Services\Exact\ExactConnectionAlert;
 use App\Services\Exact\ExactOnlineService;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,6 +18,7 @@ use Throwable;
 class SyncInvoicePaidToExact implements ShouldQueue
 {
     use Queueable;
+    use RunsWithoutOverlappingInExact;
 
     public $tries = 5;
 
@@ -64,6 +67,13 @@ class SyncInvoicePaidToExact implements ShouldQueue
             LogRequestService::addResponseById($this->logRequestId, $this->invoice);
         } catch (Throwable $exception) {
             Log::channel('exact')->error($exception->getMessage().PHP_EOL.$exception->getTraceAsString());
+        }
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        if (ExactConnectionAlert::isAuthorisationError($exception)) {
+            ExactConnectionAlert::send(static::class, $exception);
         }
     }
 }

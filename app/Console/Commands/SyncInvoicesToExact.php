@@ -5,8 +5,10 @@ namespace App\Console\Commands;
 use App\Jobs\SyncCustomerToExact;
 use App\Jobs\SyncInvoiceToExact;
 use App\Models\Invoice;
+use App\Services\Exact\ExactConnectionAlert;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Bus;
+use Throwable;
 
 class SyncInvoicesToExact extends Command
 {
@@ -27,8 +29,12 @@ class SyncInvoicesToExact extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
+        if (! $this->exactConnectionWorks()) {
+            return self::FAILURE;
+        }
+
         $invoices = Invoice::with(['customer', 'lines'])
 //            ->where('id', 22)
 //            ->whereHas('exactSalesEntries', operator: '=', count: 1)
@@ -58,5 +64,24 @@ class SyncInvoicesToExact extends Command
         }
 
         $progressBar->finish();
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Do not queue any invoice while the connection with Exact Online is broken, because every job would fail.
+     */
+    private function exactConnectionWorks(): bool
+    {
+        try {
+            app()->make('Exact\Connection');
+        } catch (Throwable $exception) {
+            ExactConnectionAlert::send('castimize:sync-invoices-to-exact', $exception);
+            $this->error('Exact Online connection failed, no invoices queued: '.$exception->getMessage());
+
+            return false;
+        }
+
+        return true;
     }
 }

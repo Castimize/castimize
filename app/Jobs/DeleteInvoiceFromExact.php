@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsWithoutOverlappingInExact;
 use App\Services\Exact\ExactOnlineService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -11,6 +12,7 @@ use Throwable;
 class DeleteInvoiceFromExact implements ShouldQueue
 {
     use Queueable;
+    use RunsWithoutOverlappingInExact;
 
     public $tries = 1;
 
