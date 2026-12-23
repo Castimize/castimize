@@ -38,20 +38,15 @@ class GetCurrencyHistoricalRates extends Command
         try {
             $exchangeRates = app(ExchangeRate::class);
 
-            if ($this->option('historical-date')) {
-                $historicalDate = Carbon::parse($this->option('historical-date'));
-                $result = $exchangeRates->exchangeRate(
-                    from: $baseCurrency,
-                    to: $supportedCurrencies,
-                    date: $historicalDate,
-                );
-            } else {
-                $historicalDate = Carbon::now();
-                $result = $exchangeRates->exchangeRate(
-                    from: $baseCurrency,
-                    to: $supportedCurrencies,
-                );
-            }
+            $historicalDate = $this->option('historical-date')
+                ? Carbon::parse($this->option('historical-date'))
+                : Carbon::now();
+            $result = $this->getRatesForBaseCurrency(
+                $exchangeRates,
+                $baseCurrency,
+                $supportedCurrencies,
+                $this->option('historical-date') ? $historicalDate : null,
+            );
 
             foreach ($result as $convertCurrency => $rate) {
                 $currencyHistoryRate = CurrencyHistoryRate::updateOrCreate(
@@ -72,5 +67,46 @@ class GetCurrencyHistoricalRates extends Command
             Log::error($e->getMessage().PHP_EOL.$e->getTraceAsString());
             $this->error($e->getMessage());
         }
+    }
+
+    /**
+     * The exchange rates API plan only allows EUR as base currency, so the rates are requested
+     * with EUR as base and converted to the rates of the application's base currency.
+     *
+     * @param  array<int, string>  $supportedCurrencies
+     * @return array<string, float>
+     *
+     * @throws Exception
+     */
+    private function getRatesForBaseCurrency(
+        ExchangeRate $exchangeRates,
+        string $baseCurrency,
+        array $supportedCurrencies,
+        ?Carbon $date,
+    ): array {
+        $apiBaseCurrency = CurrencyEnum::EUR->value;
+        $requestedCurrencies = array_values(array_unique(array_diff(
+            array_merge([$baseCurrency], $supportedCurrencies),
+            [$apiBaseCurrency],
+        )));
+
+        $apiRates = $date === null
+            ? $exchangeRates->exchangeRate(from: $apiBaseCurrency, to: $requestedCurrencies)
+            : $exchangeRates->exchangeRate(from: $apiBaseCurrency, to: $requestedCurrencies, date: $date);
+        $apiRates[$apiBaseCurrency] = 1.0;
+
+        if (! isset($apiRates[$baseCurrency])) {
+            throw new Exception("Exchange rate of base currency {$baseCurrency} not returned by the API");
+        }
+
+        $rates = [];
+        foreach ($supportedCurrencies as $currency) {
+            if (! isset($apiRates[$currency])) {
+                throw new Exception("Exchange rate of {$currency} not returned by the API");
+            }
+            $rates[$currency] = round($apiRates[$currency] / $apiRates[$baseCurrency], 6);
+        }
+
+        return $rates;
     }
 }
